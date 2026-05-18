@@ -1,0 +1,1562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A Birthday Story ✨</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,500&family=Josefin+Sans:wght@200;300;400&family=Nanum+Myeongjo:wght@400;700&display=swap" rel="stylesheet" />
+
+  <style>
+    /* =============================================
+       CSS VARIABLES & RESET
+    ============================================= */
+    :root {
+      --bg-deep:       #0a0812;
+      --bg-mid:        #120e1e;
+      --bg-card:       rgba(255,255,255,0.04);
+      --gold:          #e8c87a;
+      --gold-soft:     #f5dfa0;
+      --gold-glow:     rgba(232,200,122,0.18);
+      --moon:          #b8cfe8;
+      --lavender:      #c9b4d8;
+      --pink:          #f0b4c8;
+      --pink-glow:     rgba(240,180,200,0.15);
+      --cream:         #f5ede0;
+      --white-soft:    rgba(255,255,255,0.88);
+      --white-dim:     rgba(255,255,255,0.55);
+      --white-ghost:   rgba(255,255,255,0.25);
+      --font-display:  'Cormorant Garamond', serif;
+      --font-body:     'Josefin Sans', sans-serif;
+      --font-accent:   'Nanum Myeongjo', serif;
+      --transition:    0.7s cubic-bezier(0.4, 0, 0.2, 1);
+      --transition-slow: 1.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { font-size: 16px; scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg-deep);
+      color: var(--white-soft);
+      font-family: var(--font-body);
+      min-height: 100vh;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* =============================================
+       CANVAS — FLOATING PARTICLES
+    ============================================= */
+    #particle-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* =============================================
+       SCREEN BASE
+    ============================================= */
+    .screen {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1.5rem;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 10;
+      transition: opacity var(--transition-slow);
+      text-align: center;
+    }
+
+    .screen.active {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    .screen.exit {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* =============================================
+       AMBIENT BACKGROUND LAYERS
+    ============================================= */
+    .ambient {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .ambient::before {
+      content: '';
+      position: absolute;
+      width: 60vmax;
+      height: 60vmax;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(200,160,255,0.07) 0%, transparent 70%);
+      top: -20vmax;
+      left: -10vmax;
+      animation: driftA 18s ease-in-out infinite alternate;
+    }
+
+    .ambient::after {
+      content: '';
+      position: absolute;
+      width: 50vmax;
+      height: 50vmax;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(232,200,122,0.07) 0%, transparent 70%);
+      bottom: -15vmax;
+      right: -10vmax;
+      animation: driftB 22s ease-in-out infinite alternate;
+    }
+
+    @keyframes driftA {
+      from { transform: translate(0,0) scale(1); }
+      to   { transform: translate(6vw, 8vh) scale(1.15); }
+    }
+    @keyframes driftB {
+      from { transform: translate(0,0) scale(1); }
+      to   { transform: translate(-5vw, -6vh) scale(1.1); }
+    }
+
+    /* =============================================
+       TYPOGRAPHY HELPERS
+    ============================================= */
+    .display-text {
+      font-family: var(--font-display);
+      font-weight: 300;
+      font-style: italic;
+      line-height: 1.3;
+    }
+
+    .heading-gold {
+      font-family: var(--font-display);
+      font-weight: 500;
+      color: var(--gold);
+      text-shadow: 0 0 30px var(--gold-glow), 0 0 60px var(--gold-glow);
+    }
+
+    .label-text {
+      font-family: var(--font-body);
+      font-weight: 200;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      font-size: 0.7rem;
+      color: var(--white-dim);
+    }
+
+    /* =============================================
+       FADE-IN TEXT ANIMATION
+    ============================================= */
+    .fade-line {
+      opacity: 0;
+      transform: translateY(14px);
+      transition: opacity 1.1s ease, transform 1.1s ease;
+    }
+
+    .fade-line.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* =============================================
+       1. LOADING SCREEN
+    ============================================= */
+    #screen-loading {
+      background: var(--bg-deep);
+      z-index: 100;
+    }
+
+    .loading-inner {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2rem;
+    }
+
+    .loading-ring {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      border: 1.5px solid transparent;
+      border-top-color: var(--gold);
+      border-right-color: rgba(232,200,122,0.3);
+      animation: spin 2s linear infinite;
+      box-shadow: 0 0 20px var(--gold-glow), inset 0 0 20px var(--gold-glow);
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .loading-moon {
+      position: absolute;
+      font-size: 1.6rem;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      animation: moonPulse 3s ease-in-out infinite;
+    }
+
+    @keyframes moonPulse {
+      0%, 100% { opacity: 0.6; transform: translate(-50%,-50%) scale(0.95); }
+      50%       { opacity: 1;   transform: translate(-50%,-50%) scale(1.05); }
+    }
+
+    .loading-text {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-size: clamp(1rem, 4vw, 1.3rem);
+      color: var(--white-dim);
+      letter-spacing: 0.04em;
+      max-width: 280px;
+    }
+
+    .loading-sparkles {
+      display: flex;
+      gap: 0.8rem;
+      font-size: 0.9rem;
+    }
+
+    .loading-sparkles span {
+      animation: twinkle 1.5s ease-in-out infinite;
+    }
+    .loading-sparkles span:nth-child(2) { animation-delay: 0.3s; }
+    .loading-sparkles span:nth-child(3) { animation-delay: 0.6s; }
+    .loading-sparkles span:nth-child(4) { animation-delay: 0.9s; }
+    .loading-sparkles span:nth-child(5) { animation-delay: 1.2s; }
+
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.2; transform: scale(0.8); }
+      50%       { opacity: 1;   transform: scale(1.2); }
+    }
+
+    /* =============================================
+       2. WELCOME SCREEN
+    ============================================= */
+    #screen-welcome {
+      background: linear-gradient(160deg, #0a0812 0%, #110d1c 50%, #0c0a14 100%);
+    }
+
+    .welcome-inner {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2.2rem;
+      max-width: 340px;
+    }
+
+    .welcome-ornament {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      color: var(--gold);
+      font-size: 0.75rem;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      font-family: var(--font-body);
+      font-weight: 200;
+    }
+
+    .welcome-ornament::before,
+    .welcome-ornament::after {
+      content: '';
+      width: 28px;
+      height: 0.5px;
+      background: linear-gradient(90deg, transparent, var(--gold));
+    }
+    .welcome-ornament::after {
+      background: linear-gradient(90deg, var(--gold), transparent);
+    }
+
+    .welcome-title {
+      font-size: clamp(2.2rem, 8vw, 3.2rem);
+      line-height: 1.2;
+      color: var(--cream);
+    }
+
+    .welcome-title em {
+      color: var(--gold-soft);
+      font-style: italic;
+    }
+
+    .welcome-subtitle {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-size: clamp(1rem, 3.5vw, 1.2rem);
+      color: var(--lavender);
+      line-height: 1.6;
+    }
+
+    .moon-line {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 1.1rem;
+      color: var(--moon);
+      font-family: var(--font-display);
+      font-style: italic;
+    }
+
+    /* =============================================
+       BUTTON STYLES
+    ============================================= */
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.85rem 2.2rem;
+      background: linear-gradient(135deg, rgba(232,200,122,0.12), rgba(232,200,122,0.06));
+      border: 1px solid rgba(232,200,122,0.35);
+      border-radius: 50px;
+      color: var(--gold-soft);
+      font-family: var(--font-body);
+      font-weight: 300;
+      font-size: 0.8rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.4s ease;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 0 24px var(--gold-glow), inset 0 1px 0 rgba(255,255,255,0.08);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn-primary::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(232,200,122,0.15), transparent);
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 40px rgba(232,200,122,0.28), 0 8px 24px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.12);
+      border-color: rgba(232,200,122,0.6);
+    }
+
+    .btn-primary:hover::before { opacity: 1; }
+
+    .btn-primary:active { transform: translateY(0); }
+
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid var(--white-ghost);
+      color: var(--white-dim);
+      padding: 0.65rem 1.4rem;
+      border-radius: 50px;
+      font-family: var(--font-body);
+      font-weight: 200;
+      font-size: 0.72rem;
+      letter-spacing: 0.14em;
+      cursor: pointer;
+      transition: all 0.35s ease;
+    }
+
+    .btn-ghost:hover {
+      border-color: var(--white-soft);
+      color: var(--white-soft);
+      background: rgba(255,255,255,0.05);
+    }
+
+    /* =============================================
+       3. COMIC / STORY SCREEN
+    ============================================= */
+    #screen-story {
+      background: #080610;
+      padding: 0;
+      justify-content: flex-start;
+      overflow: hidden;
+    }
+
+    .story-bg {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at center bottom, rgba(180,130,220,0.06) 0%, transparent 65%),
+                  radial-gradient(ellipse at 80% 20%, rgba(232,200,122,0.04) 0%, transparent 50%);
+    }
+
+    .story-container {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1.4rem 1.2rem 1.6rem;
+      position: relative;
+      z-index: 2;
+      gap: 0;
+    }
+
+    .story-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      max-width: 420px;
+    }
+
+    .story-page-label {
+      font-size: 0.65rem;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      color: var(--white-ghost);
+      font-family: var(--font-body);
+      font-weight: 200;
+    }
+
+    .story-dots {
+      display: flex;
+      gap: 5px;
+    }
+
+    .story-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--white-ghost);
+      transition: all 0.4s ease;
+    }
+
+    .story-dot.active {
+      background: var(--gold);
+      box-shadow: 0 0 8px var(--gold-glow);
+      transform: scale(1.3);
+    }
+
+    .story-dot.done {
+      background: rgba(232,200,122,0.4);
+    }
+
+    /* Image frame */
+    .story-image-wrap {
+      flex: 1;
+      width: 100%;
+      max-width: 420px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.6rem 0;
+    }
+
+    .story-frame {
+      position: relative;
+      width: min(92vw, 420px);
+      aspect-ratio: 2 / 3;
+      max-height: 82vh;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow:
+        0 0 0 1px rgba(232,200,122,0.12),
+        0 0 40px rgba(180,130,220,0.12),
+        0 20px 60px rgba(0,0,0,0.7),
+        0 0 80px rgba(232,200,122,0.06);
+    }
+
+    .story-frame::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 18px;
+      border: 1px solid rgba(232,200,122,0.18);
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    /* Corner decorations */
+    .story-frame::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(135deg, rgba(232,200,122,0.06) 0%, transparent 30%),
+        linear-gradient(315deg, rgba(200,160,240,0.05) 0%, transparent 30%);
+      z-index: 2;
+      pointer-events: none;
+      border-radius: 18px;
+    }
+
+    .story-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+      opacity: 0;
+      transform: scale(1.06);
+      transition: opacity 1.2s ease, transform 6s ease;
+    }
+
+    .story-img.revealed {
+      opacity: 1;
+      transform: scale(1.01);
+    }
+
+    .story-placeholder {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.8rem;
+      background: linear-gradient(160deg, #1a1428, #0f0c1a, #160e20);
+    }
+
+    .placeholder-icon { font-size: 2.2rem; opacity: 0.35; }
+    .placeholder-text {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-size: 0.8rem;
+      color: var(--white-ghost);
+      letter-spacing: 0.08em;
+    }
+
+    /* Navigation */
+    .story-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      max-width: 420px;
+      gap: 0.8rem;
+    }
+
+    .nav-btn {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.7rem 1.3rem;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 50px;
+      color: var(--white-dim);
+      font-family: var(--font-body);
+      font-weight: 200;
+      font-size: 0.72rem;
+      letter-spacing: 0.12em;
+      cursor: pointer;
+      transition: all 0.35s ease;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+
+    .nav-btn:hover {
+      background: rgba(232,200,122,0.08);
+      border-color: rgba(232,200,122,0.3);
+      color: var(--gold-soft);
+    }
+
+    .nav-btn:disabled {
+      opacity: 0.25;
+      cursor: default;
+      pointer-events: none;
+    }
+
+    .nav-btn.next-btn {
+      background: linear-gradient(135deg, rgba(232,200,122,0.1), rgba(232,200,122,0.05));
+      border-color: rgba(232,200,122,0.25);
+      color: var(--gold-soft);
+    }
+
+    .nav-btn.next-btn:hover {
+      background: linear-gradient(135deg, rgba(232,200,122,0.18), rgba(232,200,122,0.1));
+      border-color: rgba(232,200,122,0.5);
+      transform: translateX(2px);
+    }
+
+    /* =============================================
+       4. EMOTIONAL TRANSITION SCREEN
+    ============================================= */
+    #screen-transition {
+      background: linear-gradient(170deg, #0a0812 0%, #0e0b1a 60%, #080611 100%);
+    }
+
+    .transition-inner {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2.5rem;
+      max-width: 320px;
+    }
+
+    .transition-divider {
+      width: 1px;
+      height: 60px;
+      background: linear-gradient(to bottom, transparent, var(--gold), transparent);
+      opacity: 0.5;
+    }
+
+    .transition-quote {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-size: clamp(1.8rem, 7vw, 2.6rem);
+      color: var(--cream);
+      line-height: 1.4;
+    }
+
+    .transition-sub {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-size: clamp(1rem, 3.5vw, 1.25rem);
+      color: var(--lavender);
+      line-height: 1.7;
+    }
+
+    /* =============================================
+       5. MEMORY REVEAL SCREEN
+    ============================================= */
+    #screen-memory {
+      background: #06050e;
+      padding: 1.6rem 1.4rem 2rem;
+      justify-content: flex-start;
+      overflow-y: auto; /* THIS FIXES THE CROPPING ISSUE */
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .memory-bg {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse at 50% 60%, rgba(240,180,200,0.07) 0%, transparent 60%),
+        radial-gradient(ellipse at 80% 10%, rgba(232,200,122,0.05) 0%, transparent 40%);
+      pointer-events: none;
+    }
+
+    .memory-container {
+      width: 100%;
+      max-width: 380px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0;
+      position: relative;
+      z-index: 2;
+      min-height: 100%; /* CHANGED SO CONTENT CAN PUSH PAST SCREEN HEIGHT */
+    }
+
+    .memory-label {
+      font-size: 0.62rem;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: var(--pink);
+      opacity: 0.7;
+      font-family: var(--font-body);
+      font-weight: 200;
+      margin-bottom: 1.2rem;
+      padding-top: 0.3rem;
+    }
+
+    .memory-frame-wrap {
+      flex: 1;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding-bottom: 0.4rem;
+    }
+
+    .memory-frame {
+      position: relative;
+      width: min(92vw, 420px);
+      aspect-ratio: 2 / 3;
+      max-height: 82vh;
+      border-radius: 22px;
+      overflow: visible;
+    }
+
+    /* Glow halo behind image */
+    .memory-glow {
+      position: absolute;
+      inset: -20px;
+      border-radius: 30px;
+      background: radial-gradient(ellipse, rgba(240,180,200,0.18) 0%, rgba(232,200,122,0.1) 40%, transparent 70%);
+      animation: memoryGlow 4s ease-in-out infinite alternate;
+      z-index: 0;
+    }
+
+    @keyframes memoryGlow {
+      from { opacity: 0.6; transform: scale(0.98); }
+      to   { opacity: 1;   transform: scale(1.02); }
+    }
+
+    .memory-img-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 22px;
+      overflow: hidden;
+      z-index: 1;
+      box-shadow:
+        0 0 0 1px rgba(240,180,200,0.18),
+        0 20px 60px rgba(0,0,0,0.7),
+        0 0 60px rgba(240,180,200,0.1);
+    }
+
+    .memory-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      opacity: 0;
+      transform: scale(1.07);
+      transition: opacity 1.6s ease, transform 7s ease;
+    }
+
+    .memory-img.revealed {
+      opacity: 1;
+      transform: scale(1.01);
+    }
+
+    .memory-placeholder {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.7rem;
+      background: linear-gradient(160deg, #1c1028, #130d20, #1a0e24);
+      border-radius: 22px;
+    }
+
+    .memory-text-area {
+      padding-top: 1.4rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .memory-caption {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-size: clamp(1.1rem, 4vw, 1.5rem);
+      color: var(--cream);
+      line-height: 1.5;
+    }
+
+    .memory-caption-sub {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-size: clamp(0.9rem, 3.2vw, 1.1rem);
+      color: var(--pink);
+      opacity: 0.85;
+    }
+
+    /* =============================================
+       6. FINAL ENDING SCREEN
+    ============================================= */
+    #screen-ending {
+      background: #06050c;
+      overflow: auto;
+      padding: 2.5rem 1.6rem 2.5rem;
+      justify-content: flex-start;
+    }
+
+    .ending-bg {
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse at 40% 80%, rgba(200,160,255,0.1) 0%, transparent 50%),
+        radial-gradient(ellipse at 75% 20%, rgba(232,200,122,0.08) 0%, transparent 45%),
+        radial-gradient(ellipse at 10% 40%, rgba(240,180,200,0.06) 0%, transparent 40%);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Moonlit city silhouette */
+    .city-silhouette {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 30vh;
+      z-index: 1;
+      pointer-events: none;
+      opacity: 0.25;
+    }
+
+    .city-silhouette svg {
+      width: 100%;
+      height: 100%;
+    }
+
+    .ending-content {
+      position: relative;
+      z-index: 5;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2rem;
+      max-width: 360px;
+      width: 100%;
+    }
+
+    .ending-moon-emoji {
+      font-size: 2.8rem;
+      animation: floatMoon 5s ease-in-out infinite;
+      filter: drop-shadow(0 0 20px rgba(184,207,232,0.5));
+    }
+
+    @keyframes floatMoon {
+      0%, 100% { transform: translateY(0) rotate(-5deg); }
+      50%       { transform: translateY(-10px) rotate(5deg); }
+    }
+
+    .ending-title {
+      font-family: var(--font-display);
+      font-weight: 500;
+      font-size: clamp(3rem, 11vw, 4.5rem);
+      background: linear-gradient(135deg, var(--gold-soft) 0%, var(--cream) 40%, var(--pink) 80%, var(--gold) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      animation: titleGlow 3s ease-in-out infinite alternate;
+      line-height: 1.1;
+      position: relative;
+    }
+
+    @keyframes titleGlow {
+      from { filter: drop-shadow(0 0 12px rgba(232,200,122,0.4)); }
+      to   { filter: drop-shadow(0 0 28px rgba(232,200,122,0.7)); }
+    }
+
+    .ending-message {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-size: clamp(1rem, 3.8vw, 1.3rem);
+      color: var(--cream);
+      line-height: 1.7;
+      opacity: 0.92;
+    }
+
+    .ending-wishes {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-size: clamp(0.9rem, 3.4vw, 1.15rem);
+      color: var(--lavender);
+      line-height: 1.8;
+    }
+
+    .ending-moon-line {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-size: clamp(1.1rem, 4vw, 1.4rem);
+      color: var(--moon);
+      letter-spacing: 0.02em;
+    }
+
+    .ending-final {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-size: clamp(1rem, 3.5vw, 1.2rem);
+      color: var(--gold-soft);
+      opacity: 0.9;
+    }
+
+    .ending-divider {
+      width: 60px;
+      height: 1px;
+      background: linear-gradient(to right, transparent, var(--gold), transparent);
+      opacity: 0.5;
+    }
+
+    /* Star burst decoration */
+    .starburst {
+      position: relative;
+      width: 80px;
+      height: 80px;
+    }
+
+    .starburst-ring {
+      position: absolute;
+      border-radius: 50%;
+      border: 1px solid rgba(232,200,122,0.2);
+      animation: expandRing 3s ease-out infinite;
+    }
+    .starburst-ring:nth-child(1) { inset: 30px; }
+    .starburst-ring:nth-child(2) { inset: 20px; animation-delay: 0.5s; }
+    .starburst-ring:nth-child(3) { inset: 10px; animation-delay: 1s; }
+    .starburst-ring:nth-child(4) { inset: 0; animation-delay: 1.5s; }
+
+    @keyframes expandRing {
+      0%   { opacity: 0; transform: scale(0.5); }
+      50%  { opacity: 0.6; }
+      100% { opacity: 0; transform: scale(2); }
+    }
+
+    .starburst-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.4rem;
+    }
+
+    /* =============================================
+       SPARKLE OVERLAY
+    ============================================= */
+    .sparkle-field {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 4;
+      overflow: hidden;
+    }
+
+    .sp {
+      position: absolute;
+      width: 3px;
+      height: 3px;
+      border-radius: 50%;
+      background: white;
+    }
+
+    /* =============================================
+       SCROLLABLE ENDING
+    ============================================= */
+    #screen-ending.active {
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    /* =============================================
+       RESPONSIVE & SAFE AREA
+    ============================================= */
+    @supports (padding: max(0px)) {
+      .screen {
+        padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+      }
+    }
+
+    @media (min-width: 480px) {
+      .story-frame { border-radius: 24px; }
+    }
+
+    @media (min-height: 800px) {
+      .story-container { padding: 1.8rem 1.4rem 2rem; }
+    }
+
+    /* =============================================
+       SCROLL BAR STYLE
+    ============================================= */
+    #screen-memory::-webkit-scrollbar,
+    #screen-ending::-webkit-scrollbar { width: 3px; }
+    
+    #screen-memory::-webkit-scrollbar-track,
+    #screen-ending::-webkit-scrollbar-track { background: transparent; }
+    
+    #screen-memory::-webkit-scrollbar-thumb,
+    #screen-ending::-webkit-scrollbar-thumb { background: rgba(232,200,122,0.25); border-radius: 2px; }
+
+  </style>
+</head>
+<body>
+
+  <!-- Ambient glow layers -->
+  <div class="ambient"></div>
+
+  <!-- Particle canvas -->
+  <canvas id="particle-canvas"></canvas>
+
+  <!-- Sparkle CSS field (secondary layer) -->
+  <div class="sparkle-field" id="sparkle-field"></div>
+
+
+  <!-- ==========================================
+       1. LOADING SCREEN
+  =========================================== -->
+  <section class="screen active" id="screen-loading">
+    <div class="loading-inner">
+      <div class="loading-ring">
+        <span class="loading-moon">🌙</span>
+      </div>
+      <p class="loading-text">A little birthday story for someone special ✨</p>
+      <div class="loading-sparkles">
+        <span>✦</span><span>✧</span><span>✦</span><span>✧</span><span>✦</span>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ==========================================
+       2. WELCOME SCREEN
+  =========================================== -->
+  <section class="screen" id="screen-welcome">
+    <div class="welcome-inner">
+      <div class="welcome-ornament">For You</div>
+
+      <h1 class="display-text welcome-title fade-line">
+        Before today<br/><em>ends…</em>
+      </h1>
+
+      <p class="welcome-subtitle fade-line" style="transition-delay:0.35s">
+        There's something I wanted you to see
+      </p>
+
+      <div class="moon-line fade-line" style="transition-delay:0.6s">
+        <span>🌙</span>
+      </div>
+
+      <button class="btn-primary fade-line" id="btn-open-story" style="transition-delay:0.85s">
+        Open The Story &nbsp;🎀
+      </button>
+    </div>
+  </section>
+
+
+  <!-- ==========================================
+       3. COMIC STORY SCREEN
+  =========================================== -->
+  <section class="screen" id="screen-story">
+    <div class="story-bg"></div>
+
+    <div class="story-container">
+      <!-- Header -->
+      <div class="story-header">
+        <span class="story-page-label" id="story-page-num">Page 1 / 7</span>
+        <div class="story-dots" id="story-dots"></div>
+      </div>
+
+      <!-- Image frame -->
+      <div class="story-image-wrap">
+        <div class="story-frame" id="story-frame">
+          <!-- Placeholder shown when no image -->
+          <div class="story-placeholder" id="story-placeholder">
+            <span class="placeholder-icon">🖼️</span>
+            <span class="placeholder-text" id="placeholder-filename">images/panel1.jpg</span>
+          </div>
+          <img
+            class="story-img"
+            id="story-img"
+            src="images/panel1.jpg"
+            alt="Story panel"
+            loading="eager"
+          />
+        </div>
+      </div>
+
+      <!-- Navigation -->
+      <div class="story-nav">
+        <button class="nav-btn" id="btn-prev" disabled>← Prev</button>
+        <button class="nav-btn next-btn" id="btn-next">Next →</button>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ==========================================
+       4. EMOTIONAL TRANSITION SCREEN
+  =========================================== -->
+  <section class="screen" id="screen-transition">
+    <div class="transition-inner">
+      <div class="transition-divider"></div>
+
+      <p class="display-text transition-quote fade-line">
+        "And maybe…"
+      </p>
+
+      <p class="transition-sub fade-line" style="transition-delay:0.4s">
+        One of my favorite<br/>accidental memories.
+      </p>
+
+      <div class="transition-divider"></div>
+
+      <button class="btn-primary fade-line" id="btn-see-memory" style="transition-delay:0.7s">
+        See One More Memory &nbsp;✨
+      </button>
+    </div>
+  </section>
+
+
+  <!-- ==========================================
+       5. MEMORY REVEAL SCREEN
+  =========================================== -->
+  <section class="screen" id="screen-memory">
+    <div class="memory-bg"></div>
+
+    <div class="memory-container">
+      <p class="memory-label fade-line">a memory</p>
+
+      <div class="memory-frame-wrap">
+        <div class="memory-frame">
+          <div class="memory-glow"></div>
+          <div class="memory-img-inner">
+            <div class="memory-placeholder">
+              <span class="placeholder-icon">📷</span>
+              <span class="placeholder-text">images/ourmemory.jpg</span>
+            </div>
+            <img
+              class="memory-img"
+              id="memory-img"
+              src="images/ourmemory.jpg"
+              alt="Our memory"
+              loading="lazy"
+            />
+          </div>
+        </div>
+      </div>
+
+      <div class="memory-text-area">
+        <p class="memory-caption fade-line" style="transition-delay:0.3s">
+          Some memories quietly<br/>become important.
+        </p>
+        <p class="memory-caption-sub fade-line" style="transition-delay:0.7s">
+          This one stayed.
+        </p>
+        <p class="memory-caption-sub fade-line" style="transition-delay:0.9s; margin-top: 0.3rem;">
+          Our First Picture....♡
+        </p>
+
+        <button class="btn-primary fade-line" id="btn-to-ending" style="transition-delay:1.2s; margin-top:1rem">
+          Continue &nbsp;→
+        </button>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ==========================================
+       6. FINAL ENDING SCREEN
+  =========================================== -->
+  <section class="screen" id="screen-ending">
+    <div class="ending-bg"></div>
+
+    <!-- City silhouette SVG -->
+    <div class="city-silhouette">
+      <svg viewBox="0 0 400 120" preserveAspectRatio="xMidYMax meet" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="0" y="80" width="400" height="40" fill="#06050c"/>
+        <!-- Buildings -->
+        <rect x="5" y="55" width="18" height="25" fill="#06050c"/>
+        <rect x="8" y="48" width="4" height="8" fill="#06050c"/>
+        <rect x="28" y="40" width="22" height="40" fill="#06050c"/>
+        <rect x="35" y="33" width="5" height="8" fill="#06050c"/>
+        <rect x="55" y="60" width="14" height="20" fill="#06050c"/>
+        <rect x="57" y="53" width="3" height="8" fill="#06050c"/>
+        <rect x="72" y="45" width="30" height="35" fill="#06050c"/>
+        <rect x="80" y="36" width="6" height="10" fill="#06050c"/>
+        <rect x="90" y="38" width="4" height="8" fill="#06050c"/>
+        <rect x="107" y="65" width="16" height="15" fill="#06050c"/>
+        <rect x="128" y="35" width="25" height="45" fill="#06050c"/>
+        <rect x="135" y="26" width="5" height="10" fill="#06050c"/>
+        <rect x="158" y="55" width="18" height="25" fill="#06050c"/>
+        <rect x="160" y="48" width="4" height="8" fill="#06050c"/>
+        <rect x="180" y="42" width="28" height="38" fill="#06050c"/>
+        <rect x="188" y="34" width="5" height="9" fill="#06050c"/>
+        <rect x="213" y="60" width="14" height="20" fill="#06050c"/>
+        <rect x="232" y="38" width="20" height="42" fill="#06050c"/>
+        <rect x="238" y="30" width="5" height="9" fill="#06050c"/>
+        <rect x="257" y="52" width="16" height="28" fill="#06050c"/>
+        <rect x="258" y="45" width="3" height="8" fill="#06050c"/>
+        <rect x="278" y="44" width="26" height="36" fill="#06050c"/>
+        <rect x="285" y="36" width="5" height="9" fill="#06050c"/>
+        <rect x="309" y="62" width="14" height="18" fill="#06050c"/>
+        <rect x="328" y="40" width="22" height="40" fill="#06050c"/>
+        <rect x="334" y="32" width="5" height="9" fill="#06050c"/>
+        <rect x="355" y="58" width="16" height="22" fill="#06050c"/>
+        <rect x="376" y="50" width="20" height="30" fill="#06050c"/>
+        <rect x="382" y="42" width="4" height="9" fill="#06050c"/>
+        <!-- Soft glow windows -->
+        <rect x="31" y="44" width="3" height="3" fill="rgba(232,200,122,0.5)" rx="0.5"/>
+        <rect x="38" y="52" width="3" height="3" fill="rgba(240,180,200,0.4)" rx="0.5"/>
+        <rect x="75" y="50" width="3" height="3" fill="rgba(232,200,122,0.5)" rx="0.5"/>
+        <rect x="85" y="60" width="3" height="3" fill="rgba(200,160,255,0.4)" rx="0.5"/>
+        <rect x="130" y="42" width="3" height="3" fill="rgba(232,200,122,0.5)" rx="0.5"/>
+        <rect x="145" y="58" width="3" height="3" fill="rgba(240,180,200,0.35)" rx="0.5"/>
+        <rect x="183" y="48" width="3" height="3" fill="rgba(232,200,122,0.45)" rx="0.5"/>
+        <rect x="235" y="44" width="3" height="3" fill="rgba(200,160,255,0.5)" rx="0.5"/>
+        <rect x="280" y="52" width="3" height="3" fill="rgba(232,200,122,0.45)" rx="0.5"/>
+        <rect x="330" y="46" width="3" height="3" fill="rgba(240,180,200,0.4)" rx="0.5"/>
+        <rect x="362" y="62" width="3" height="3" fill="rgba(232,200,122,0.5)" rx="0.5"/>
+      </svg>
+    </div>
+
+    <div class="ending-content">
+      <span class="ending-moon-emoji fade-line">🌙</span>
+
+      <div class="starburst fade-line" style="transition-delay:0.1s">
+        <div class="starburst-ring"></div>
+        <div class="starburst-ring"></div>
+        <div class="starburst-ring"></div>
+        <div class="starburst-ring"></div>
+        <div class="starburst-center">🎂</div>
+      </div>
+
+      <h2 class="heading-gold ending-title fade-line" style="transition-delay:0.2s">
+        Happy Birthday
+      </h2>
+
+      <div class="ending-divider fade-line" style="transition-delay:0.3s"></div>
+
+      <p class="ending-message fade-line" style="transition-delay:0.45s">
+        To someone who somehow makes ordinary moments feel softer, warmer, and a little brighter.
+      </p>
+
+      <p class="ending-wishes fade-line" style="transition-delay:0.7s">
+        I genuinely hope this year gives you peace, happiness, beautiful memories, dreams fulfilled…
+      </p>
+
+      <p class="ending-wishes fade-line" style="transition-delay:0.9s">
+        And countless reasons to smile.
+      </p>
+
+      <div class="ending-divider fade-line" style="transition-delay:1.0s"></div>
+
+      <p class="ending-moon-line fade-line" style="transition-delay:1.1s">
+        Stay the lovely soul you are 🌙
+      </p>
+
+      <p class="ending-final fade-line" style="transition-delay:1.35s">
+        Thank you for existing ✨
+      </p>
+
+      <button class="btn-primary fade-line" id="btn-replay" style="transition-delay:1.6s; margin-top:0.5rem">
+        Replay Story &nbsp;🎀
+      </button>
+    </div>
+  </section>
+
+
+  <!-- ==========================================
+       JAVASCRIPT
+  =========================================== -->
+  <script>
+  (() => {
+    'use strict';
+
+    /* ── HELPERS ──────────────────────────────── */
+    const $ = (sel) => document.querySelector(sel);
+    const $$ = (sel) => document.querySelectorAll(sel);
+
+    // Reveal .fade-line elements in a screen
+    function revealFadeLines(screen, delay = 80) {
+      const lines = screen.querySelectorAll('.fade-line');
+      lines.forEach((el, i) => {
+        // Reset first
+        el.classList.remove('visible');
+        const td = parseFloat(el.style.transitionDelay || '0') * 1000;
+        setTimeout(() => el.classList.add('visible'), delay + td);
+      });
+    }
+
+    function hideScreen(screen) {
+      screen.classList.remove('active');
+      screen.classList.add('exit');
+      setTimeout(() => {
+        screen.classList.remove('exit');
+      }, 1300);
+    }
+
+    function showScreen(screen, afterDelay = 0) {
+      setTimeout(() => {
+        screen.classList.add('active');
+        // Reset scroll if ending
+        if (screen.id === 'screen-ending') screen.scrollTop = 0;
+        revealFadeLines(screen, 150);
+      }, afterDelay);
+    }
+
+    function transition(from, to, gap = 700) {
+      hideScreen(from);
+      showScreen(to, gap);
+    }
+
+    /* ── PANELS DATA ──────────────────────────── */
+    const panels = [
+      'images/panel1.jpg',
+      'images/panel2.jpg',
+      'images/panel3.jpg',
+      'images/panel4.jpg',
+      'images/panel5.jpg',
+      'images/panel6.jpg',
+      'images/finalpanel.jpg',
+    ];
+
+    let currentPanel = 0;
+
+    /* ── STORY ELEMENTS ───────────────────────── */
+    const storyImg       = $('#story-img');
+    const storyFrame     = $('#story-frame');
+    const storyPlaceholder = $('#story-placeholder');
+    const placeholderFn  = $('#placeholder-filename');
+    const pageNumEl      = $('#story-page-num');
+    const dotsEl         = $('#story-dots');
+    const btnPrev        = $('#btn-prev');
+    const btnNext        = $('#btn-next');
+
+    /* Build dots */
+    function buildDots() {
+      dotsEl.innerHTML = '';
+      panels.forEach((_, i) => {
+        const d = document.createElement('div');
+        d.className = 'story-dot';
+        if (i === 0) d.classList.add('active');
+        dotsEl.appendChild(d);
+      });
+    }
+
+    function updateDots(idx) {
+      const dots = dotsEl.querySelectorAll('.story-dot');
+      dots.forEach((d, i) => {
+        d.classList.remove('active', 'done');
+        if (i < idx) d.classList.add('done');
+        if (i === idx) d.classList.add('active');
+      });
+    }
+
+    function loadPanel(idx, direction = 1) {
+      // Fade out current
+      storyImg.classList.remove('revealed');
+
+      setTimeout(() => {
+        const src = panels[idx];
+        storyImg.src = src;
+        placeholderFn.textContent = src;
+        pageNumEl.textContent = `Page ${idx + 1} / ${panels.length}`;
+        updateDots(idx);
+        btnPrev.disabled = idx === 0;
+        btnNext.textContent = idx === panels.length - 1 ? 'Finish →' : 'Next →';
+
+        // Try to reveal image
+        storyImg.onload = () => {
+          setTimeout(() => storyImg.classList.add('revealed'), 80);
+        };
+        storyImg.onerror = () => {
+          // Image not found — keep placeholder visible
+          storyImg.style.display = 'none';
+          storyPlaceholder.style.display = 'flex';
+        };
+
+        // If already cached/complete
+        if (storyImg.complete && storyImg.naturalWidth > 0) {
+          storyImg.style.display = 'block';
+          storyPlaceholder.style.display = 'none';
+          setTimeout(() => storyImg.classList.add('revealed'), 80);
+        } else {
+          // Show placeholder until load
+          storyImg.style.display = 'block';
+          storyPlaceholder.style.display = 'flex'; // keep visible until image loads
+        }
+
+      }, 350);
+    }
+
+    buildDots();
+
+    btnNext.addEventListener('click', () => {
+      if (currentPanel < panels.length - 1) {
+        currentPanel++;
+        loadPanel(currentPanel);
+      } else {
+        // End of panels → transition page
+        transition($('#screen-story'), $('#screen-transition'));
+      }
+    });
+
+    btnPrev.addEventListener('click', () => {
+      if (currentPanel > 0) {
+        currentPanel--;
+        loadPanel(currentPanel);
+      }
+    });
+
+    /* ── SCREEN FLOW ──────────────────────────── */
+
+    // Loading → Welcome
+    const loadingScreen = $('#screen-loading');
+    const welcomeScreen = $('#screen-welcome');
+
+    setTimeout(() => {
+      revealFadeLines(loadingScreen);
+    }, 200);
+
+    setTimeout(() => {
+      transition(loadingScreen, welcomeScreen);
+    }, 3200);
+
+    // Welcome → Story
+    $('#btn-open-story').addEventListener('click', () => {
+      transition(welcomeScreen, $('#screen-story'), 700);
+      setTimeout(() => {
+        loadPanel(0);
+      }, 900);
+    });
+
+    // Transition → Memory
+    $('#btn-see-memory').addEventListener('click', () => {
+      const memoryScreen = $('#screen-memory');
+      transition($('#screen-transition'), memoryScreen, 700);
+
+      // Reveal memory image
+      setTimeout(() => {
+        const mImg = $('#memory-img');
+        mImg.onload = () => {
+          setTimeout(() => mImg.classList.add('revealed'), 100);
+          // Hide placeholder
+          memoryScreen.querySelector('.memory-placeholder').style.display = 'none';
+        };
+        mImg.onerror = () => {
+          mImg.style.display = 'none';
+        };
+        if (mImg.complete && mImg.naturalWidth > 0) {
+          mImg.classList.add('revealed');
+          memoryScreen.querySelector('.memory-placeholder').style.display = 'none';
+        }
+      }, 900);
+    });
+
+    // Memory → Ending
+    $('#btn-to-ending').addEventListener('click', () => {
+      transition($('#screen-memory'), $('#screen-ending'), 700);
+    });
+
+    // Replay
+    $('#btn-replay').addEventListener('click', () => {
+      currentPanel = 0;
+      buildDots();
+      storyImg.classList.remove('revealed');
+      storyImg.style.display = 'block';
+      storyPlaceholder.style.display = 'flex';
+
+      const endingScreen = $('#screen-ending');
+      // Reset all fade lines
+      $$('.fade-line').forEach(el => el.classList.remove('visible'));
+
+      transition(endingScreen, welcomeScreen, 700);
+    });
+
+    /* ── PARTICLE SYSTEM ──────────────────────── */
+    const canvas = $('#particle-canvas');
+    const ctx    = canvas.getContext('2d');
+    let W, H;
+
+    function resizeCanvas() {
+      W = canvas.width  = window.innerWidth;
+      H = canvas.height = window.innerHeight;
+    }
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+
+    // Particle config
+    const PARTICLE_COUNT = 55;
+    const particles = [];
+
+    const particleColors = [
+      'rgba(232,200,122,', // gold
+      'rgba(200,180,255,', // lavender
+      'rgba(240,180,200,', // pink
+      'rgba(184,207,232,', // moon blue
+      'rgba(255,255,255,', // white
+    ];
+
+    class Particle {
+      constructor() { this.reset(true); }
+
+      reset(initial = false) {
+        this.x    = Math.random() * W;
+        this.y    = initial ? Math.random() * H : H + 10;
+        this.size = Math.random() * 1.8 + 0.4;
+        this.speedY = -(Math.random() * 0.4 + 0.1);
+        this.speedX = (Math.random() - 0.5) * 0.18;
+        this.color  = particleColors[Math.floor(Math.random() * particleColors.length)];
+        this.opacity = Math.random() * 0.55 + 0.1;
+        this.maxOpacity = this.opacity;
+        this.twinkleSpeed = Math.random() * 0.012 + 0.004;
+        this.twinkleDir   = 1;
+        this.type = Math.random() < 0.3 ? 'star' : 'circle'; // some sparkle as 4-pointed star
+      }
+
+      update() {
+        this.y += this.speedY;
+        this.x += this.speedX;
+        this.opacity += this.twinkleSpeed * this.twinkleDir;
+        if (this.opacity > this.maxOpacity || this.opacity < 0.05) {
+          this.twinkleDir *= -1;
+        }
+        if (this.y < -10) this.reset();
+      }
+
+      draw() {
+        ctx.save();
+        ctx.globalAlpha = this.opacity;
+        if (this.type === 'circle') {
+          ctx.beginPath();
+          ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+          ctx.fillStyle = this.color + '1)';
+          ctx.fill();
+        } else {
+          // 4-pointed star
+          const s = this.size * 2.2;
+          ctx.translate(this.x, this.y);
+          ctx.rotate(Math.PI / 4);
+          ctx.fillStyle = this.color + '0.9)';
+          for (let i = 0; i < 4; i++) {
+            ctx.beginPath();
+            ctx.ellipse(0, 0, s * 0.18, s * 0.7, (Math.PI / 2) * i, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        ctx.restore();
+      }
+    }
+
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+      particles.push(new Particle());
+    }
+
+    function animateParticles() {
+      ctx.clearRect(0, 0, W, H);
+      particles.forEach(p => { p.update(); p.draw(); });
+      requestAnimationFrame(animateParticles);
+    }
+    animateParticles();
+
+    /* ── CSS SPARKLE ELEMENTS (secondary layer) ── */
+    const sparkleField = $('#sparkle-field');
+    const SPARKLE_COUNT = 18;
+
+    for (let i = 0; i < SPARKLE_COUNT; i++) {
+      const sp = document.createElement('div');
+      sp.className = 'sp';
+      const x = Math.random() * 100;
+      const y = Math.random() * 100;
+      const dur = (Math.random() * 4 + 3).toFixed(1);
+      const delay = (Math.random() * 6).toFixed(1);
+      const size = (Math.random() * 2 + 1).toFixed(1);
+      const colors = ['rgba(232,200,122,0.7)', 'rgba(240,180,200,0.6)', 'rgba(200,180,255,0.6)', 'rgba(255,255,255,0.5)'];
+      const color = colors[Math.floor(Math.random() * colors.length)];
+      sp.style.cssText = `
+        left: ${x}%;
+        top: ${y}%;
+        width: ${size}px;
+        height: ${size}px;
+        background: ${color};
+        box-shadow: 0 0 ${parseFloat(size)*3}px ${color};
+        animation: twinkle ${dur}s ${delay}s ease-in-out infinite;
+      `;
+      sparkleField.appendChild(sp);
+    }
+
+    /* ── STORY IMAGE onload / onerror initial ─── */
+    storyImg.style.display = 'none'; // hidden until first explicit load call
+  })();
+  </script>
+
+</body>
+</html>
